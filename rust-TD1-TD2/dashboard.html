@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Live Stock Dashboard</title>
+
+  <style>
+    /* General layout */
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .wrap {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      color: #fff;
+      text-align: center;
+      margin: 0 0 10px 0;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    /* Connection banner */
+    .banner {
+      text-align: center;
+      font-size: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin: 0 0 18px 0;
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .banner.ok { background: rgba(74, 222, 128, 0.18); color: #bbf7d0; }
+    .banner.bad { background: rgba(248, 113, 113, 0.18); color: #fecaca; }
+    .banner.wait { background: rgba(251, 191, 36, 0.18); color: #fde68a; }
+
+    /* Controls card */
+    .panel {
+      background: #fff;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+      margin-bottom: 18px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .controls .label {
+      font-weight: 700;
+      color: #4f46e5;
+      margin-right: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      background: #f3f4f6;
+      border-radius: 999px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .pill:hover {
+      background: #e5e7eb;
+      transform: translateY(-1px);
+    }
+
+    .pill input {
+      cursor: pointer;
+    }
+
+    .btn {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      background: #4f46e5;
+      color: #fff;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #4338ca; }
+
+    /* Stats */
+    .stats {
+      margin-bottom: 18px;
+      padding: 14px;
+      border-radius: 12px;
+      color: #fff;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    .stat {
+      text-align: center;
+      padding: 10px 8px;
+      border-radius: 10px;
+      background: rgba(0,0,0,0.10);
+    }
+
+    .stat .value {
+      display: block;
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .stat .name {
+      font-size: 12px;
+      opacity: 0.9;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    /* Cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+      position: relative;
+      transition: transform 0.15s;
+      overflow: hidden;
+    }
+
+    .card:hover { transform: translateY(-4px); }
+
+    .card.flash {
+      animation: flash 450ms ease-out;
+      box-shadow: 0 10px 22px rgba(99, 102, 241, 0.35);
+    }
+
+    @keyframes flash {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    .badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #f59e0b;
+      color: #fff;
+    }
+
+    .sym {
+      font-size: 22px;
+      font-weight: 900;
+      color: #4f46e5;
+      margin-bottom: 8px;
+    }
+
+    .row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .price {
+      font-size: 34px;
+      font-weight: 900;
+      color: #111827;
+      letter-spacing: 0.2px;
+    }
+
+    .delta {
+      font-size: 14px;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .delta.up { background: #d1fae5; color: #065f46; }
+    .delta.down { background: #fee2e2; color: #991b1b; }
+    .delta.flat { background: #f3f4f6; color: #6b7280; }
+
+    .meta {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #6b7280;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .time {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <h1>Live Stock Prices</h1>
+    <div id="banner" class="banner wait">Connecting to WebSocket…</div>
+
+    <div class="panel">
+      <div class="controls">
+        <span class="label">Symbols:</span>
+
+        <!-- UI-only filtering + subscription messages to server -->
+        <label class="pill"><input type="checkbox" value="AAPL" /> AAPL</label>
+        <label class="pill"><input type="checkbox" value="GOOGL" /> GOOGL</label>
+        <label class="pill"><input type="checkbox" value="MSFT" /> MSFT</label>
+
+        <button class="btn" id="btnAll">Show all</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stats-grid">
+        <div class="stat"><span class="value" id="sUpdates">0</span><span class="name">Updates</span></div>
+        <div class="stat"><span class="value" id="sSymbols">0</span><span class="name">Symbols</span></div>
+        <div class="stat"><span class="value" id="sSources">0</span><span class="name">Sources</span></div>
+        <div class="stat"><span class="value" id="sUp">0</span><span class="name">Up</span></div>
+        <div class="stat"><span class="value" id="sDown">0</span><span class="name">Down</span></div>
+      </div>
+    </div>
+
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <script>
+    // ------------------------------
+    // State
+    // ------------------------------
+    let ws = null;
+
+    // Key: "SYMBOL|SOURCE"
+    const store = new Map();
+
+    // Useful counters
+    let updates = 0;
+    const sourceSet = new Set();
+    let activeFilter = [];
+
+    // DOM refs
+    const banner = document.getElementById("banner");
+    const grid = document.getElementById("grid");
+
+    const sUpdates = document.getElementById("sUpdates");
+    const sSymbols = document.getElementById("sSymbols");
+    const sSources = document.getElementById("sSources");
+    const sUp = document.getElementById("sUp");
+    const sDown = document.getElementById("sDown");
+
+    const checkboxes = Array.from(document.querySelectorAll(".pill input"));
+    const btnAll = document.getElementById("btnAll");
+
+    // ------------------------------
+    // Helpers
+    // ------------------------------
+    function setBanner(text, cls) {
+      banner.textContent = text;
+      banner.className = `banner ${cls}`;
+    }
+
+    function selectedSymbols() {
+      return checkboxes.filter(cb => cb.checked).map(cb => cb.value);
+    }
+
+    function sendSubscription(symbols) {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+      // If no symbols: unsubscribe to get everything
+      if (!symbols || symbols.length === 0) {
+        ws.send(JSON.stringify({ type: "unsubscribe" }));
+        return;
+      }
+
+      ws.send(JSON.stringify({ type: "subscribe", symbols }));
+    }
+
+    // ------------------------------
+    // UI events
+    // ------------------------------
+    checkboxes.forEach(cb => {
+      cb.addEventListener("change", () => {
+        const picked = selectedSymbols();
+        activeFilter = picked;
+
+        // Tell server what we want (if server supports it)
+        sendSubscription(activeFilter);
+
+        // Also keep client-side filtering (defensive)
+        render();
+      });
+    });
+
+    btnAll.addEventListener("click", () => {
+      checkboxes.forEach(cb => cb.checked = false);
+      activeFilter = [];
+      sendSubscription([]);
+      render();
+    });
+
+    // ------------------------------
+    // WebSocket connection
+    // ------------------------------
+    function connect() {
+      setBanner("Connecting to WebSocket…", "wait");
+
+      ws = new WebSocket("ws://127.0.0.1:8080");
+
+      ws.onopen = () => {
+        setBanner("Connected (live)", "ok");
+
+        // Re-apply filter after reconnect
+        if (activeFilter.length > 0) {
+          sendSubscription(activeFilter);
+        }
+      };
+
+      ws.onclose = () => {
+        setBanner("Disconnected — retrying…", "bad");
+        setTimeout(connect, 2500);
+      };
+
+      ws.onerror = (err) => {
+        console.error("WebSocket error:", err);
+      };
+
+      ws.onmessage = (event) => {
+        let msg;
+        try {
+          msg = JSON.parse(event.data);
+        } catch (e) {
+          console.error("Bad JSON payload:", e);
+          return;
+        }
+
+        // Handle control messages if server sends them
+        if (msg.type === "connected" || msg.type === "hello") return;
+        if (msg.type === "subscribed" || msg.type === "unsubscribed") return;
+
+        // Expect price updates
+        if (typeof msg.symbol !== "string") return;
+        if (typeof msg.source !== "string") return;
+        if (typeof msg.price !== "number") return;
+
+        updates += 1;
+        sourceSet.add(msg.source);
+
+        const key = `${msg.symbol}|${msg.source}`;
+        const isNew = !store.has(key);
+
+        // Keep prior entry to compute "new" badge and any client-side state
+        store.set(key, { ...msg, _new: isNew });
+
+        if (isNew) {
+          setTimeout(() => {
+            const item = store.get(key);
+            if (item) {
+              item._new = false;
+              store.set(key, item);
+              render();
+            }
+          }, 2500);
+        }
+
+        render();
+        refreshStats();
+      };
+    }
+
+    // ------------------------------
+    // Rendering
+    // ------------------------------
+    function render() {
+      const items = Array.from(store.values())
+        .filter(item => {
+          // Client-side filter (still works even if server ignores subscriptions)
+          if (activeFilter.length === 0) return true;
+          return activeFilter.includes(item.symbol);
+        })
+        .sort((a, b) => {
+          const s = a.symbol.localeCompare(b.symbol);
+          if (s !== 0) return s;
+          return a.source.localeCompare(b.source);
+        });
+
+      grid.innerHTML = items.map(item => {
+        const d = new Date((item.timestamp || 0) * 1000);
+
+        // Server may send: direction: "up"|"down"|"unchanged", change_percent: number
+        let deltaHtml = "";
+        if (typeof item.change_percent === "number" && typeof item.direction === "string") {
+          const dir = item.direction;
+          const cls = (dir === "up") ? "up" : (dir === "down") ? "down" : "flat";
+
+          // Keep it simple: arrows without emojis if you want (using characters)
+          const arrow = (dir === "up") ? "▲" : (dir === "down") ? "▼" : "■";
+          deltaHtml = `<span class="delta ${cls}">${arrow} ${Math.abs(item.change_percent).toFixed(2)}%</span>`;
+        }
+
+        const badge = item._new ? `<div class="badge">NEW</div>` : "";
+
+        // Add "flash" class on each render to show update visually
+        return `
+          <div class="card flash">
+            ${badge}
+            <div class="sym">${item.symbol}</div>
+
+            <div class="row">
+              <div class="price">$${Number(item.price).toFixed(2)}</div>
+              ${deltaHtml}
+            </div>
+
+            <div class="meta">${item.source}</div>
+            <div class="time">Updated: ${d.toLocaleTimeString()}</div>
+          </div>
+        `;
+      }).join("");
+
+      // Remove flash class after the animation finishes
+      setTimeout(() => {
+        document.querySelectorAll(".card.flash").forEach(c => c.classList.remove("flash"));
+      }, 500);
+    }
+
+    function refreshStats() {
+      sUpdates.textContent = updates;
+
+      const symbols = new Set();
+      let up = 0, down = 0;
+
+      store.forEach(item => {
+        symbols.add(item.symbol);
+        if (item.direction === "up") up += 1;
+        if (item.direction === "down") down += 1;
+      });
+
+      sSymbols.textContent = symbols.size;
+      sSources.textContent = sourceSet.size;
+      sUp.textContent = up;
+      sDown.textContent = down;
+    }
+
+    // Start
+    connect();
+  </script>
+</body>
+</html>
